@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { ArticleCard, MostProcessed, RailHeading } from "@/components/public/article-bits";
 import { DoubleRule, PageMain } from "@/components/public/chrome";
 import { getFeedPage, getMostProcessed } from "@/lib/public/queries";
+import { pagerItems } from "@/lib/public/pager";
 import { getPublicContext } from "@/lib/public/site";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +73,7 @@ export default async function HomePage({
       )}
 
       <section className="grid grid-cols-[2.4fr_1fr] gap-9 max-[900px]:grid-cols-1">
-        <div>
+        <div className="min-w-0">
           <RailHeading>{page > 1 ? t("latestPage", { page }) : t("latest")}</RailHeading>
           {grid.length === 0 ? (
             <p className="py-10 text-center text-[17px] italic text-ink-soft">…</p>
@@ -96,19 +97,26 @@ export default async function HomePage({
               ) : (
                 <span className="text-hairline">{t("newer")}</span>
               )}
-              <span className="flex gap-1.5">
-                {Array.from({ length: pageCount }, (_, i) => (
-                  <Link
-                    key={i}
-                    href={i === 0 ? "/" : `/?page=${i + 1}`}
-                    className={cn(
-                      "flex size-[26px] items-center justify-center border border-transparent text-ink-soft hover:border-hairline",
-                      page === i + 1 && "border-ink text-ink",
-                    )}
-                  >
-                    {i + 1}
-                  </Link>
-                ))}
+              <span className="flex min-w-0 flex-wrap justify-center gap-1.5">
+                {pagerItems(page, pageCount).map((item, i) =>
+                  item === "gap" ? (
+                    <span key={`gap-${i}`} aria-hidden className="flex size-[26px] items-center justify-center text-ink-soft">
+                      …
+                    </span>
+                  ) : (
+                    <Link
+                      key={item}
+                      href={item === 1 ? "/" : `/?page=${item}`}
+                      aria-current={page === item ? "page" : undefined}
+                      className={cn(
+                        "flex h-[26px] min-w-[26px] items-center justify-center border border-transparent px-1 tabular-nums text-ink-soft hover:border-hairline",
+                        page === item && "border-ink text-ink",
+                      )}
+                    >
+                      {item}
+                    </Link>
+                  ),
+                )}
               </span>
               {page < pageCount ? (
                 <Link href={`/?page=${page + 1}`} className="text-accent hover:underline">
