@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Dialog,
@@ -38,16 +39,29 @@ export type ArticleRow = {
   category: string;
   status: "published" | "unpublished";
   locales: { locale: string; ok: boolean }[];
+  /** Article-page opens, all locales combined. */
+  views: number;
 };
+
+export type ArticleSort = "newest" | "views";
+
+const SORTS: { value: ArticleSort; label: string }[] = [
+  { value: "newest", label: "Newest" },
+  { value: "views", label: "Most viewed" },
+];
+
+const viewsFormat = new Intl.NumberFormat("en-US");
 
 type Confirm = { type: "regenerate" | "delete"; article: ArticleRow };
 
 export function ArticlesScreen({
   articles,
+  sort,
   page,
   pageCount,
 }: {
   articles: ArticleRow[];
+  sort: ArticleSort;
   page: number;
   pageCount: number;
 }) {
@@ -59,6 +73,20 @@ export function ArticlesScreen({
       <PageHead
         title="Articles"
         sub="Everything the pipeline has published. Edits are audit-logged; the site shows no human-edited badge."
+        actions={
+          <nav aria-label="Sort articles" className="flex gap-1.5">
+            {SORTS.map((s) => (
+              <Link
+                key={s.value}
+                href={s.value === "newest" ? "/admin/articles" : `/admin/articles?sort=${s.value}`}
+                aria-current={sort === s.value ? "page" : undefined}
+                className={adminBtnClass({ small: true, kind: sort === s.value ? "primary" : "default" })}
+              >
+                {s.label}
+              </Link>
+            ))}
+          </nav>
+        }
       />
 
       {confirm && (
@@ -72,6 +100,7 @@ export function ArticlesScreen({
               <th className={thClass}>Article</th>
               <th className={thClass}>Category</th>
               <th className={thClass}>Translations</th>
+              <th className={cn(thClass, "text-right")}>Views</th>
               <th className={thClass}>Status</th>
               <th className={thClass}></th>
             </tr>
@@ -79,7 +108,7 @@ export function ArticlesScreen({
           <tbody>
             {articles.length === 0 && (
               <tr>
-                <td colSpan={5} className={cn(tdClass, "text-admin-ink-dim")}>
+                <td colSpan={6} className={cn(tdClass, "text-admin-ink-dim")}>
                   Nothing published yet — approve a topic and hit Generate.
                 </td>
               </tr>
@@ -113,6 +142,7 @@ export function ArticlesScreen({
                     ))}
                   </span>
                 </td>
+                <td className={cn(tdClass, "text-right tabular-nums")}>{viewsFormat.format(a.views)}</td>
                 <td className={tdClass}>
                   <StatusPill status={a.status} />
                 </td>
@@ -149,7 +179,13 @@ export function ArticlesScreen({
           </tbody>
         </table>
       </div>
-      <Pagination basePath="/admin/articles" page={page} pageCount={pageCount} />
+      <Pagination
+        basePath="/admin/articles"
+        page={page}
+        pageCount={pageCount}
+        params={sort === "newest" ? {} : { sort }}
+        labels={sort === "newest" ? undefined : ["← Previous", "Next →"]}
+      />
     </>
   );
 }

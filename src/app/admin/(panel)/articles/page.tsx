@@ -3,7 +3,7 @@ import * as schema from "@/db/schema";
 import { pageWindow } from "@/lib/admin/pagination";
 import { getRequestContext } from "@/lib/request-context";
 import { getSettings } from "@/lib/settings";
-import { ArticlesScreen, type ArticleRow } from "./articles-screen";
+import { ArticlesScreen, type ArticleRow, type ArticleSort } from "./articles-screen";
 
 export const metadata = { title: "Articles — Taradiddle Admin" };
 
@@ -19,12 +19,17 @@ export default async function ArticlesPage({
     searchParams,
   ]);
   const { page, pageCount, offset, limit } = pageWindow(query.page, total);
+  const sort: ArticleSort = query.sort === "views" ? "views" : "newest";
 
   const [articles, categories] = await Promise.all([
     db
       .select()
       .from(schema.articles)
-      .orderBy(desc(schema.articles.generatedAt), desc(schema.articles.id))
+      .orderBy(
+        ...(sort === "views" ? [desc(schema.articles.viewCount)] : []),
+        desc(schema.articles.generatedAt),
+        desc(schema.articles.id),
+      )
       .limit(limit)
       .offset(offset),
     db
@@ -67,6 +72,7 @@ export default async function ArticlesPage({
       edited: a.editedBy !== null,
       category: categoryNames.get(a.categoryId) ?? "—",
       status: a.status,
+      views: a.viewCount,
       locales: settings.locales.map((locale) => ({
         locale,
         ok: mine.some((t) => t.locale === locale),
@@ -74,5 +80,5 @@ export default async function ArticlesPage({
     };
   });
 
-  return <ArticlesScreen articles={rows} page={page} pageCount={pageCount} />;
+  return <ArticlesScreen articles={rows} sort={sort} page={page} pageCount={pageCount} />;
 }

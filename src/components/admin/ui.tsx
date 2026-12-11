@@ -207,11 +207,14 @@ export function Pagination({
   page,
   pageCount,
   params = {},
+  labels = ["← Newer", "Older →"],
 }: {
   basePath: string;
   page: number;
   pageCount: number;
   params?: Record<string, string>;
+  /** Prev/next link text; defaults suit lists sorted newest-first. */
+  labels?: [prev: string, next: string];
 }) {
   if (pageCount <= 1) return null;
   const href = (p: number) => {
@@ -229,20 +232,20 @@ export function Pagination({
       </span>
       {page > 1 ? (
         <Link href={href(page - 1)} className={linkClass}>
-          ← Newer
+          {labels[0]}
         </Link>
       ) : (
         <span aria-disabled className={disabledClass}>
-          ← Newer
+          {labels[0]}
         </span>
       )}
       {page < pageCount ? (
         <Link href={href(page + 1)} className={linkClass}>
-          Older →
+          {labels[1]}
         </Link>
       ) : (
         <span aria-disabled className={disabledClass}>
-          Older →
+          {labels[1]}
         </span>
       )}
     </nav>
